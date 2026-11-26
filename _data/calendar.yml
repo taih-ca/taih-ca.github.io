@@ -95,18 +95,6 @@ events:
       Join in person in ICT 516 or online via Zoom. The link is shared on
       Slack and by email.
 
-  - series: fundamental-ai
-    date: 2026-12-08
-    time: "11 am – noon"
-    title: Topic to be announced
-    location: "Hybrid: ENGA 306 and Zoom"
-
-  - series: ai-energy
-    date_text: "November 2026"
-    sort_date: 2026-11-30
-    title: Date and topic to be announced
-    location: "To be announced"
-
 past:
   - date: 2026-05-26
     title: Inaugural TAIH Symposium
