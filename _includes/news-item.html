@@ -1,0 +1,22 @@
+{%- comment -%}
+  News card. Pass the document as `item`.
+  Images live in assets/img/news/<YYYYMMDD>-<slug>/ (the post's date and file
+  name); set `cover: <filename>` in the post's front matter. Posts without a
+  cover use the shared placeholder.
+{%- endcomment -%}
+{%- if include.item.cover -%}
+  {%- capture cover -%}/assets/img/news/{{ include.item.date | date: "%Y%m%d" }}-{{ include.item.slug }}/{{ include.item.cover }}{%- endcapture -%}
+{%- else -%}
+  {%- assign cover = '/assets/img/news/placeholder.svg' -%}
+{%- endif -%}
+<a class="news-item" href="{{ include.item.url | relative_url }}">
+  <div class="news-item__media">
+    <img src="{{ cover | relative_url }}" alt="{{ include.item.cover_alt | default: '' }}" loading="lazy" width="800" height="500">
+  </div>
+  <div class="news-item__body">
+    <div class="news-item__date">{{ include.item.date | date: "%B %-d, %Y" }}</div>
+    <h3 class="news-item__title">{{ include.item.title }}</h3>
+    <p class="news-item__desc">{{ include.item.summary }}</p>
+    <span class="news-item__cta">Read more →</span>
+  </div>
+</a>

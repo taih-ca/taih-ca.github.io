@@ -15,8 +15,24 @@ layout: default
 
 <section class="section">
   <div class="container">
+    {%- capture img_dir -%}/assets/img/news/{{ page.date | date: "%Y%m%d" }}-{{ page.slug }}/{%- endcapture -%}
     <article class="news-article">
+      {% if page.cover %}
+      <figure class="news-article__cover">
+        <img src="{{ img_dir | append: page.cover | relative_url }}" alt="{{ page.cover_alt | default: '' }}" width="1600" height="1200">
+      </figure>
+      {% endif %}
       {{ content }}
+      {% if page.gallery %}
+      <div class="news-gallery">
+        {% for photo in page.gallery %}
+        {%- assign src = img_dir | append: photo.file | relative_url -%}
+        <a class="news-gallery__item" href="{{ src }}" target="_blank" rel="noopener">
+          <img src="{{ src }}" alt="{{ photo.alt | default: '' }}" loading="lazy" width="1600" height="1200">
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
       {% if page.cta_link %}
       <p class="news-article__cta"><a class="btn btn--primary" href="{{ page.cta_link }}" target="_blank" rel="noopener">{{ page.cta_text | default: "Learn more" }} ↗</a></p>
       {% endif %}

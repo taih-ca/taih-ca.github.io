@@ -21,8 +21,36 @@ Most content is data-driven — edit the YAML files in `_data/`, no HTML needed:
 | `_data/news.yml`     | Announcement banner (newest first) |
 | `_config.yml`        | Site title, nav, contact info, external links |
 
+### News posts
+
+Each post is a Markdown file in `_news/` (e.g. `_news/our-vision.md`). Its
+images go in a sub-folder of `assets/img/news/` named `YYYYMMDD-<post-name>`,
+using the post's `date` and file name (e.g. `date: 2025-11-15` →
+`assets/img/news/20251115-our-vision/`). To show a cover image on the home page
+and news list, drop the image in that folder and add to the front matter:
+
+```yaml
+cover: cover.jpg                 # file name inside assets/img/news/YYYYMMDD-<post-name>/
+cover_alt: "Panelists on stage"  # optional alt text
+```
+
+The cover also appears at the top of the article. To add a photo grid at the
+end of the article, list the files (from the same folder):
+
+```yaml
+gallery:
+  - file: IMG_3783.webp
+    alt: "A speaker in front of the title slide"
+```
+
+Convert phone photos (HEIC/JPEG) to WebP at 1600px on the long edge before
+adding them, e.g. `sips -s format jpeg -Z 1600 in.HEIC --out tmp.jpg && cwebp -q 80 tmp.jpg -o out.webp`.
+
+Posts without a `cover` show `assets/img/news/placeholder.svg`. Images around
+800×500 (8:5) fit the card best; other sizes are cropped to fill.
+
 Page sections live in `index.html`; shared chrome in `_layouts/default.html`
-and `_includes/`. Styles are in `assets/css/style.css`. Brand logos are in
+and `_includes/`. Styles are in `assets/css/taih.css`. Brand logos are in
 `assets/img/` (originals kept in `logos/`).
 
 ## Running locally
