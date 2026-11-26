@@ -2,9 +2,17 @@
 # - series: recurring activities (shown as cards)
 # - events: dated sessions; anything whose date has passed moves to "Past" automatically at build time
 # - past: one-off past events that are not sessions of a series
+#
+# Each series has a colour used on the calendar. Every dated entry in "events"
+# shows up on the calendar; click a day to see that session.
+
+# Link for the "Present at a reading group" button. Leave empty to fall back
+# to an email to site.email with a pre-filled subject.
+speaker_form: ""
 
 series:
   - id: fundamental-ai
+    color: "#bb1620"
     title: Fundamental AI Reading Group
     organizer: "Prof. Kahou's lab"
     format: Hybrid
@@ -15,6 +23,7 @@ series:
       followed by open discussion. All backgrounds welcome.
 
   - id: ai-energy
+    color: "#4a423c"
     title: AI in Energy Lunch Presentation
     organizer: "Prof. Farrokhabadi's lab"
     format: Monthly
@@ -25,6 +34,7 @@ series:
       and grid operations to planning and markets.
 
   - id: agentic-ai
+    color: "#ee7706"
     title: Agentic AI Reading Group
     organizer: "Prof. Drew's lab"
     format: Reading group
@@ -35,6 +45,7 @@ series:
       and the infrastructure that supports them.
 
   - id: ai-health
+    color: "#b8793a"
     title: AI in Health Reading Group
     organizer: "Prof. Boursalie's lab"
     format: Reading group
@@ -52,6 +63,7 @@ events:
     presenter: "Nils Kiele"
     presenter_title: "2nd-year PhD student, MIRL Lab"
     location: "Hybrid: ENGA 306 and Zoom"
+    slides: /assets/slides/2026-11-10-shielded-reinforcement-learning.pdf
     abstract: >-
       Reinforcement learning agents learn by trial and error, which is a problem
       when some errors are unacceptable. Shielding is a family of methods that
@@ -73,6 +85,7 @@ events:
     presenter_title: "2nd-year PhD student, Denos Lab"
     presenter_url: "https://denoslab.com/team/jialin-yang/"
     location: "Hybrid: ICT 516 and Zoom"
+    slides: /assets/slides/2026-11-25-structural-rationale-distillation.pdf
     abstract: >-
       When a large language model teaches a smaller one to reason, its
       explanations for similar problems often vary widely, which makes them

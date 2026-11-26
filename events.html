@@ -41,6 +41,55 @@ description: >-
   {% endif %}
 {% endfor %}
 
+<!-- ===================== CALENDAR ===================== -->
+<section class="section section--alt" id="calendar">
+  <div class="container">
+    <div class="section__head">
+      <h2 class="section__title">Calendar</h2>
+      <p class="section__sub">The weekly reading group rotates between member labs. Click a day to see that session.</p>
+    </div>
+
+    <div class="cal">
+      <div class="cal__panel">
+        <div class="cal__nav">
+          <button class="cal__btn" type="button" data-cal="prev" aria-label="Previous month">&#8249;</button>
+          <h3 class="cal__month" aria-live="polite"></h3>
+          <button class="cal__btn" type="button" data-cal="next" aria-label="Next month">&#8250;</button>
+        </div>
+        <div class="cal__weekdays" aria-hidden="true">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="cal__grid" role="grid"></div>
+        <ul class="cal__legend">
+          {% for s in site.data.calendar.series %}
+          <li><span class="cal__dot" style="--dot: {{ s.color }}"></span>{{ s.title }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <aside class="cal__detail" aria-live="polite">
+        <p class="cal__empty">Select a highlighted day to see the session.</p>
+      </aside>
+    </div>
+
+    <div class="speak" id="speak">
+      <div class="speak__text">
+        <p class="hero__eyebrow">Call for speakers</p>
+        <h3 class="speak__title">Present at a reading group</h3>
+        <p class="speak__lead">Students, postdocs, and faculty from any TAIH member lab can lead a session: walk through a paper you like, present your own work, or run a tutorial. Sessions are 30 minutes plus discussion.</p>
+      </div>
+      {% if site.data.calendar.speaker_form != "" %}
+      <a class="btn btn--primary" href="{{ site.data.calendar.speaker_form }}" target="_blank" rel="noopener">Apply to speak</a>
+      {% else %}
+      <a class="btn btn--primary" href="mailto:{{ site.email }}?subject=Reading%20group%20speaker%20application&body=Name%3A%0ALab%20%2F%20supervisor%3A%0AProposed%20topic%20or%20paper%3A%0APreferred%20dates%3A%0A">Apply to speak</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="cal-series">{{ site.data.calendar.series | jsonify }}</script>
+<script type="application/json" id="cal-events">{{ site.data.calendar.events | jsonify }}</script>
+<script type="application/json" id="cal-past">{{ site.data.calendar.past | jsonify }}</script>
+
 <!-- ===================== UPCOMING ===================== -->
 <section class="section" id="upcoming">
   <div class="container">
@@ -53,7 +102,7 @@ description: >-
     <ol class="event-list">
       {% for e in upcoming %}
       {% assign s = site.data.calendar.series | where: "id", e.series | first %}
-      <li class="event{% if e.title contains 'to be announced' %} event--tbd{% endif %}">
+      <li class="event{% if e.title contains 'to be announced' %} event--tbd{% endif %}"{% if e.date %} id="ev-{{ e.date | date: '%Y-%m-%d' }}-{{ e.series | default: 'x' }}"{% endif %}>
         <div class="event__date">
           {% if e.date %}
           <span class="event__month">{{ e.date | date: "%b" }}</span>
@@ -123,15 +172,105 @@ description: >-
       {% assign past_all = site.data.calendar.past | concat: past_sessions | sort: "date" | reverse %}
       {% for p in past_all %}
       {% if p.series %}{% assign s = site.data.calendar.series | where: "id", p.series | first %}{% else %}{% assign s = nil %}{% endif %}
-      <li class="past">
+      <li class="past" id="ev-{{ p.date | date: '%Y-%m-%d' }}-{{ p.series | default: 'x' }}">
         <span class="past__date">{{ p.date | date: "%B %-d, %Y" }}</span>
         <div>
           <p class="past__title">{% if p.url %}<a href="{{ p.url | relative_url }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</p>
           {% if s %}<p class="past__meta">{{ s.title }}{% if p.presenter %} · {{ p.presenter }}{% if p.presenter_title %}, {{ p.presenter_title }}{% endif %}{% endif %}</p>{% endif %}
           {% if p.summary %}<p class="past__meta">{{ p.summary }}</p>{% endif %}
+          {% if p.slides %}
+          <details class="past__slides">
+            <summary>View slides</summary>
+            <div class="pdf-viewer">
+              <iframe data-src="{{ p.slides | relative_url }}#view=FitH" title="Slides: {{ p.title }}" loading="lazy"></iframe>
+            </div>
+            <p class="pdf-viewer__fallback">If the slides do not display, <a href="{{ p.slides | relative_url }}" target="_blank" rel="noopener">open the PDF in a new tab</a>.</p>
+          </details>
+          <p class="past__actions"><a class="past__download" href="{{ p.slides | relative_url }}" download>Download PDF</a></p>
+          {% endif %}
         </div>
       </li>
       {% endfor %}
     </ul>
   </div>
 </section>
+
+<script>
+  // ---- Calendar ----
+  (function () {
+    var grid = document.querySelector('.cal__grid'); if (!grid) return;
+    var read = function (id) { try { return JSON.parse(document.getElementById(id).textContent) || []; } catch (e) { return []; } };
+    var series = {}; read('cal-series').forEach(function (s) { series[s.id] = s; });
+    var ymd = function (d) { return d ? String(d).slice(0, 10) : null; };
+    var events = read('cal-events').concat(read('cal-past')).filter(function (e) { return e.date; });
+    var byDay = {};
+    events.forEach(function (e) { var k = ymd(e.date); (byDay[k] = byDay[k] || []).push(e); });
+
+    var monthEl = document.querySelector('.cal__month');
+    var detail = document.querySelector('.cal__detail');
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var todayKey = key(today);
+    var view = new Date(today.getFullYear(), today.getMonth(), 1);
+    var selected = null;
+
+    function key(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function fmt(k) { var p = k.split('-'); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
+
+    function render() {
+      monthEl.textContent = view.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+      var first = new Date(view.getFullYear(), view.getMonth(), 1);
+      var offset = (first.getDay() + 6) % 7;
+      var days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (var i = 0; i < offset; i++) { var b = document.createElement('span'); b.className = 'cal__day cal__day--blank'; grid.appendChild(b); }
+      for (var d = 1; d <= days; d++) {
+        var date = new Date(view.getFullYear(), view.getMonth(), d), k = key(date), list = byDay[k];
+        var el = document.createElement(list ? 'button' : 'span');
+        el.className = 'cal__day' + (list ? ' cal__day--has' : '') + (k === todayKey ? ' cal__day--today' : '') + (k === selected ? ' cal__day--selected' : '');
+        if (list) { el.type = 'button'; el.dataset.day = k; el.setAttribute('aria-label', fmt(k) + ', ' + list.length + ' event' + (list.length > 1 ? 's' : '')); }
+        var n = document.createElement('span'); n.className = 'cal__num'; n.textContent = d; el.appendChild(n);
+        if (list) {
+          var dots = document.createElement('span'); dots.className = 'cal__dots';
+          list.forEach(function (e) { var dot = document.createElement('i'); dot.style.setProperty('--dot', (series[e.series] || {}).color || '#8a7f76'); dots.appendChild(dot); });
+          el.appendChild(dots);
+        }
+        grid.appendChild(el);
+      }
+    }
+
+    function show(k) {
+      selected = k; var list = byDay[k] || [];
+      detail.innerHTML = '<p class="cal__detail-date">' + esc(fmt(k)) + '</p>' + list.map(function (e) {
+        var s = series[e.series] || {}; var col = s.color || '#8a7f76';
+        var who = e.presenter ? '<p class="cal__row"><strong>Speaker</strong><span>' + (e.presenter_url ? '<a href="' + esc(e.presenter_url) + '" target="_blank" rel="noopener">' + esc(e.presenter) + '</a>' : esc(e.presenter)) + (e.presenter_title ? ', ' + esc(e.presenter_title) : '') + '</span></p>' : '';
+        var when = e.time ? '<p class="cal__row"><strong>Time</strong><span>' + esc(e.time) + '</span></p>' : '';
+        var where = e.location ? '<p class="cal__row"><strong>Where</strong><span>' + esc(e.location) + '</span></p>' : '';
+        var org = s.organizer ? '<p class="cal__row"><strong>Host</strong><span>' + esc(s.organizer) + '</span></p>' : '';
+        var slides = e.slides ? '<p class="cal__row"><strong>Slides</strong><span><a href="' + esc(e.slides) + '" target="_blank" rel="noopener">Open PDF</a></span></p>' : '';
+        var more = '<p class="cal__more"><a href="#ev-' + k + '-' + esc(e.series || 'x') + '">' + (e.abstract ? 'Read the abstract' : 'See full listing') + ' &darr;</a></p>';
+        var tag = s.title ? '<span class="cal__tag" style="--dot: ' + col + '">' + esc(s.title) + '</span>' : '';
+        return '<article class="cal__event" style="--dot: ' + col + '">' + tag + '<h4>' + esc(e.title) + '</h4>' + when + where + who + org + slides + more + '</article>';
+      }).join('');
+      render();
+    }
+
+    document.querySelector('.cal__panel').addEventListener('click', function (ev) {
+      var nav = ev.target.closest('[data-cal]');
+      if (nav) { view.setMonth(view.getMonth() + (nav.dataset.cal === 'next' ? 1 : -1)); render(); return; }
+      var day = ev.target.closest('[data-day]'); if (day) show(day.dataset.day);
+    });
+
+    var upcomingKeys = Object.keys(byDay).filter(function (k) { return k >= todayKey; }).sort();
+    var initial = upcomingKeys[0] || Object.keys(byDay).sort().pop();
+    if (initial) { var p = initial.split('-'); view = new Date(p[0], p[1] - 1, 1); show(initial); } else { render(); }
+  })();
+
+  // Load a PDF only when its "View slides" panel is opened
+  document.querySelectorAll('.past__slides').forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      var f = d.querySelector('iframe');
+      if (d.open && f && !f.src) { f.src = f.dataset.src; }
+    });
+  });
+</script>
